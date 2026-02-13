@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artificial Intuition — Research Animation</title>
+<style>
+/* ===== RESET & BASE ===== */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{font-size:16px;scroll-behavior:smooth}
+body{
+  background:#0a0a1a;
+  color:#e0e0e0;
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  overflow-x:hidden;
+  overflow-y:hidden;
+  width:100vw;height:100vh;
+}
+
+/* ===== CANVAS (particles) ===== */
+#particleCanvas{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  z-index:0;pointer-events:none;
+}
+
+/* ===== SCENE CONTAINER ===== */
+#app{
+  position:relative;z-index:1;
+  width:100vw;height:100vh;
+  display:flex;align-items:center;justify-content:center;
+}
+
+.scene{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:2rem;
+  opacity:0;
+  transform:scale(0.95);
+  transition:opacity 0.8s ease, transform 0.8s ease;
+  pointer-events:none;
+  text-align:center;
+}
+.scene.active{
+  opacity:1;transform:scale(1);pointer-events:auto;
+}
+
+/* ===== TYPOGRAPHY ===== */
+h1{
+  font-size:clamp(2rem,5vw,3.8rem);
+  font-weight:800;
+  letter-spacing:-0.03em;
+  line-height:1.1;
+  margin-bottom:1rem;
+  background:linear-gradient(135deg,#00d4ff,#7b2fff,#ff2d95);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+h2{
+  font-size:clamp(1.4rem,3.5vw,2.6rem);
+  font-weight:700;
+  letter-spacing:-0.02em;
+  line-height:1.15;
+  margin-bottom:0.8rem;
+  color:#ffffff;
+}
+h3{
+  font-size:clamp(1rem,2vw,1.4rem);
+  font-weight:600;
+  color:#a0a0c0;
+  margin-bottom:1.5rem;
+  letter-spacing:0.02em;
+}
+p,.desc{
+  font-size:clamp(0.95rem,1.6vw,1.25rem);
+  line-height:1.6;
+  color:#b0b0cc;
+  max-width:720px;
+}
+.highlight{
+  color:#00d4ff;font-weight:700;
+}
+.highlight-pink{
+  color:#ff2d95;font-weight:700;
+}
+.highlight-purple{
+  color:#7b2fff;font-weight:700;
+}
+
+/* ===== SCENE 0 — TITLE ===== */
+.title-sub{
+  font-size:clamp(0.85rem,1.3vw,1.1rem);
+  color:#707090;margin-top:1.2rem;
+  letter-spacing:0.08em;text-transform:uppercase;
+}
+.authors{
+  margin-top:0.6rem;
+  font-size:1rem;color:#8888aa;
+}
+
+/* ===== ANIMATED ELEMENTS ===== */
+.fade-up{
+  opacity:0;transform:translateY(30px);
+  transition:opacity 0.7s ease, transform 0.7s ease;
+}
+.scene.active .fade-up{opacity:1;transform:translateY(0)}
+.scene.active .fade-up:nth-child(2){transition-delay:0.15s}
+.scene.active .fade-up:nth-child(3){transition-delay:0.3s}
+.scene.active .fade-up:nth-child(4){transition-delay:0.45s}
+.scene.active .fade-up:nth-child(5){transition-delay:0.6s}
+.scene.active .fade-up:nth-child(6){transition-delay:0.75s}
+.scene.active .fade-up:nth-child(7){transition-delay:0.9s}
+
+/* ===== ICON / VISUAL BLOCKS ===== */
+.icon-row{
+  display:flex;gap:1.5rem;margin:1.5rem 0;flex-wrap:wrap;justify-content:center;
+}
+.icon-card{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:16px;padding:1.2rem 1.6rem;
+  min-width:140px;
+  backdrop-filter:blur(6px);
+  transition:transform 0.3s ease, border-color 0.3s ease;
+}
+.icon-card:hover{
+  transform:translateY(-4px);
+  border-color:rgba(0,212,255,0.3);
+}
+.icon-card .emoji{font-size:2rem;display:block;margin-bottom:0.5rem}
+.icon-card .label{font-size:0.85rem;color:#a0a0c0;font-weight:600}
+
+/* ===== FLOW DIAGRAM ===== */
+.flow{
+  display:flex;align-items:center;gap:0.5rem;
+  flex-wrap:wrap;justify-content:center;
+  margin:1.5rem 0;
+}
+.flow-box{
+  background:linear-gradient(135deg,rgba(0,212,255,0.12),rgba(123,47,255,0.12));
+  border:1px solid rgba(0,212,255,0.2);
+  border-radius:12px;padding:0.8rem 1.2rem;
+  font-size:0.9rem;font-weight:600;color:#d0d0ee;
+  white-space:nowrap;
+}
+.flow-arrow{
+  color:#00d4ff;font-size:1.4rem;font-weight:700;
+}
+
+/* ===== STOCK GRID ===== */
+.stock-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:0.8rem;
+  margin:1.5rem 0;
+  max-width:560px;
+}
+.stock-chip{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:10px;padding:0.6rem 0.8rem;
+  font-weight:700;font-size:0.85rem;
+  color:#c0c0e0;
+  transition:all 0.3s ease;
+  cursor:default;
+}
+.stock-chip:hover{
+  background:rgba(0,212,255,0.1);
+  border-color:rgba(0,212,255,0.3);
+  color:#00d4ff;
+  transform:scale(1.05);
+}
+
+/* ===== STAT ROW ===== */
+.stat-row{
+  display:flex;gap:2rem;margin:1.5rem 0;flex-wrap:wrap;justify-content:center;
+}
+.stat{text-align:center}
+.stat .num{
+  font-size:clamp(2rem,4vw,3.2rem);
+  font-weight:800;
+  background:linear-gradient(135deg,#00d4ff,#7b2fff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.stat .lbl{font-size:0.8rem;color:#8080a0;text-transform:uppercase;letter-spacing:0.08em;margin-top:0.2rem}
+
+/* ===== PROGRESS BAR (navigation) ===== */
+.nav-bar{
+  position:fixed;bottom:0;left:0;right:0;
+  z-index:10;
+  display:flex;align-items:center;justify-content:center;
+  gap:1rem;
+  padding:1rem 2rem;
+  background:linear-gradient(transparent,rgba(10,10,26,0.95));
+}
+.nav-dots{display:flex;gap:0.5rem}
+.nav-dot{
+  width:10px;height:10px;border-radius:50%;
+  background:rgba(255,255,255,0.15);
+  border:none;cursor:pointer;
+  transition:all 0.3s ease;
+}
+.nav-dot.active{
+  background:#00d4ff;
+  box-shadow:0 0 12px rgba(0,212,255,0.5);
+  transform:scale(1.3);
+}
+.nav-btn{
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.12);
+  color:#c0c0e0;
+  padding:0.5rem 1.2rem;
+  border-radius:8px;
+  font-size:0.85rem;font-weight:600;
+  cursor:pointer;
+  transition:all 0.25s ease;
+}
+.nav-btn:hover{
+  background:rgba(0,212,255,0.15);
+  border-color:rgba(0,212,255,0.3);
+  color:#fff;
+}
+.nav-btn:disabled{opacity:0.3;cursor:not-allowed}
+
+/* ===== BRAIN PULSE ANIMATION ===== */
+.brain-pulse{
+  width:120px;height:120px;
+  margin:0 auto 1.5rem;
+  position:relative;
+}
+.brain-pulse .ring{
+  position:absolute;inset:0;
+  border:2px solid rgba(0,212,255,0.3);
+  border-radius:50%;
+  animation:pulse-ring 2s ease-out infinite;
+}
+.brain-pulse .ring:nth-child(2){animation-delay:0.5s}
+.brain-pulse .ring:nth-child(3){animation-delay:1s}
+.brain-pulse .core{
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  font-size:3rem;
+  animation:float 3s ease-in-out infinite;
+}
+@keyframes pulse-ring{
+  0%{transform:scale(0.5);opacity:0.8}
+  100%{transform:scale(1.5);opacity:0}
+}
+@keyframes float{
+  0%,100%{transform:translate(-50%,-50%) translateY(0)}
+  50%{transform:translate(-50%,-50%) translateY(-8px)}
+}
+
+/* ===== QUESTION MARK ANIMATION ===== */
+.question-anim{
+  font-size:6rem;font-weight:900;
+  background:linear-gradient(135deg,#ff2d95,#ff6b3d);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:shake 0.8s ease-in-out infinite alternate;
+  margin-bottom:1rem;
+}
+@keyframes shake{
+  0%{transform:rotate(-5deg) scale(1)}
+  100%{transform:rotate(5deg) scale(1.05)}
+}
+
+/* ===== CHART ANIMATION ===== */
+.mini-chart{
+  width:280px;height:100px;margin:1.5rem auto;position:relative;
+  overflow:hidden;
+}
+.mini-chart svg{width:100%;height:100%}
+.chart-line{
+  fill:none;stroke:#00d4ff;stroke-width:2.5;
+  stroke-dasharray:500;stroke-dashoffset:500;
+  stroke-linecap:round;
+}
+.scene.active .chart-line{
+  animation:draw-line 2s ease forwards 0.5s;
+}
+@keyframes draw-line{
+  to{stroke-dashoffset:0}
+}
+.chart-line-ghost{
+  fill:none;stroke:rgba(255,45,149,0.3);stroke-width:2;
+  stroke-dasharray:4 6;
+  stroke-linecap:round;
+}
+
+/* ===== HIDDEN STIMULUS ANIMATION ===== */
+.stimulus-demo{
+  display:flex;gap:1.2rem;align-items:center;justify-content:center;
+  margin:1.5rem 0;flex-wrap:wrap;
+}
+.stimulus-card{
+  width:220px;height:80px;
+  border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:0.9rem;
+  position:relative;overflow:hidden;
+  transition:all 0.5s ease;
+}
+.stimulus-card.hidden-stim{
+  background:linear-gradient(135deg,#1a1a3a,#2a1a4a);
+  border:1px solid rgba(123,47,255,0.3);
+  color:#7b2fff;
+}
+.stimulus-card.hidden-stim .overlay{
+  position:absolute;inset:0;
+  background:repeating-linear-gradient(
+    45deg,
+    rgba(123,47,255,0.08),
+    rgba(123,47,255,0.08) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+  animation:slide-stripes 2s linear infinite;
+}
+@keyframes slide-stripes{
+  0%{transform:translateX(0)}
+  100%{transform:translateX(11.3px)}
+}
+.stimulus-card.revealed{
+  background:rgba(0,212,255,0.08);
+  border:1px solid rgba(0,212,255,0.25);
+  color:#00d4ff;
+  font-size:0.75rem;
+  padding:0.5rem;
+  text-align:center;
+  line-height:1.3;
+}
+
+/* ===== BINARY RAIN ===== */
+.binary-col{
+  position:absolute;
+  font-family:'Courier New',monospace;
+  font-size:0.75rem;
+  color:rgba(0,212,255,0.15);
+  writing-mode:vertical-lr;
+  animation:rain-fall linear infinite;
+  pointer-events:none;
+}
+@keyframes rain-fall{
+  0%{transform:translateY(-100%);opacity:0}
+  10%{opacity:1}
+  90%{opacity:1}
+  100%{transform:translateY(100vh);opacity:0}
+}
+
+/* ===== MODEL PIPELINE ===== */
+.pipeline{
+  display:flex;align-items:center;gap:0;margin:1.5rem 0;flex-wrap:wrap;justify-content:center;
+}
+.pipe-stage{
+  padding:0.8rem 1.2rem;
+  font-size:0.8rem;font-weight:700;
+  color:#fff;
+  position:relative;
+  clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%, 12px 50%);
+  min-width:130px;text-align:center;
+}
+.pipe-stage:first-child{clip-path:polygon(0 0, calc(100% - 12px) 0, 100% 50%, calc(100% - 12px) 100%, 0 100%)}
+.pipe-stage.s1{background:linear-gradient(135deg,#1a3a5a,#1a4a6a)}
+.pipe-stage.s2{background:linear-gradient(135deg,#2a1a5a,#4a1a6a)}
+.pipe-stage.s3{background:linear-gradient(135deg,#1a4a3a,#1a6a4a)}
+.pipe-stage.s4{background:linear-gradient(135deg,#5a3a1a,#6a4a1a)}
+
+/* ===== VERDICT BOX ===== */
+.verdict{
+  background:linear-gradient(135deg,rgba(0,212,255,0.08),rgba(123,47,255,0.08));
+  border:1px solid rgba(0,212,255,0.2);
+  border-radius:20px;
+  padding:2rem 3rem;
+  margin:1rem 0;
+  max-width:600px;
+}
+.verdict p{color:#c0c0e0}
+
+/* ===== GLOW ACCENTS ===== */
+.glow-blue{
+  text-shadow:0 0 20px rgba(0,212,255,0.4);
+}
+.glow-pink{
+  text-shadow:0 0 20px rgba(255,45,149,0.4);
+}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:600px){
+  .stock-grid{grid-template-columns:repeat(2,1fr)}
+  .flow{flex-direction:column}
+  .flow-arrow{transform:rotate(90deg)}
+  .pipeline{flex-direction:column}
+  .pipe-stage{clip-path:none;border-radius:8px;width:100%;min-width:auto}
+  .stat-row{gap:1rem}
+  .stimulus-demo{flex-direction:column}
+}
+
+/* ===== KEYFRAME ANIMATIONS ===== */
+@keyframes gradient-shift{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+/* ===== EYE ANIMATION ===== */
+.eye-container{
+  margin:1rem auto;
+  width:100px;height:60px;
+  position:relative;
+}
+.eye-outer{
+  width:100px;height:60px;
+  border:3px solid rgba(123,47,255,0.6);
+  border-radius:50%;
+  position:relative;
+  overflow:hidden;
+}
+.eye-iris{
+  width:28px;height:28px;
+  background:radial-gradient(circle,#7b2fff 30%,#00d4ff 100%);
+  border-radius:50%;
+  position:absolute;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  animation:look-around 3s ease-in-out infinite;
+}
+@keyframes look-around{
+  0%,100%{transform:translate(-50%,-50%)}
+  25%{transform:translate(-30%,-50%)}
+  50%{transform:translate(-50%,-40%)}
+  75%{transform:translate(-70%,-50%)}
+}
+
+/* ===== CROSSHAIR ===== */
+.crosshair{
+  width:80px;height:80px;
+  margin:0.5rem auto;
+  position:relative;
+  animation:rotate-slow 8s linear infinite;
+}
+.crosshair::before,.crosshair::after{
+  content:'';position:absolute;
+  background:rgba(0,212,255,0.4);
+}
+.crosshair::before{
+  top:50%;left:0;right:0;height:1px;
+  transform:translateY(-50%);
+}
+.crosshair::after{
+  left:50%;top:0;bottom:0;width:1px;
+  transform:translateX(-50%);
+}
+.crosshair .circle{
+  position:absolute;inset:10px;
+  border:1.5px solid rgba(0,212,255,0.3);
+  border-radius:50%;
+}
+.crosshair .circle-inner{
+  position:absolute;inset:25px;
+  border:1.5px solid rgba(255,45,149,0.3);
+  border-radius:50%;
+}
+@keyframes rotate-slow{
+  0%{transform:rotate(0deg)}
+  100%{transform:rotate(360deg)}
+}
+
+/* Autoplay progress */
+.auto-progress{
+  position:fixed;top:0;left:0;height:3px;
+  background:linear-gradient(90deg,#00d4ff,#7b2fff,#ff2d95);
+  z-index:20;
+  width:0;
+  transition:width 0.3s linear;
+}
+</style>
+</head>
+<body>
+
+<div class="auto-progress" id="autoProgress"></div>
+<canvas id="particleCanvas"></canvas>
+
+<div id="app">
+
+  <!-- SCENE 0: TITLE -->
+  <div class="scene active" data-scene="0">
+    <div class="brain-pulse fade-up">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="core">&#129504;</div>
+    </div>
+    <h1 class="fade-up">Artificial Intuition</h1>
+    <h3 class="fade-up">Can a model trained on decision reliability<br>predict real financial events?</h3>
+    <p class="title-sub fade-up">Pre-Registered Study</p>
+    <p class="authors fade-up">Riccardo Boscariol &amp; Patrizio Tressoldi</p>
+    <p class="authors fade-up" style="font-size:0.85rem;color:#606080;">Science of Consciousness Research Group &mdash; Padova University</p>
+  </div>
+
+  <!-- SCENE 1: THE PROBLEM -->
+  <div class="scene" data-scene="1">
+    <div class="question-anim fade-up">?</div>
+    <h2 class="fade-up">Predicting the future<br>is <span class="highlight-pink">notoriously hard</span></h2>
+    <p class="fade-up desc">
+      Direct forecasting of stock prices rarely outperforms <span class="highlight">random chance</span>.
+      Decades of research confirm: markets resist prediction.
+    </p>
+    <div class="mini-chart fade-up">
+      <svg viewBox="0 0 280 100">
+        <!-- ghost random line -->
+        <polyline class="chart-line-ghost" points="0,60 30,45 60,55 90,35 120,65 150,40 180,70 210,30 240,55 270,50"/>
+        <!-- "real" line -->
+        <polyline class="chart-line" points="0,50 30,52 60,48 90,53 120,47 150,51 180,49 210,50 240,51 270,49"/>
+      </svg>
+    </div>
+    <p class="fade-up desc" style="font-size:0.9rem;color:#808098">
+      But what if we stopped trying to predict <em>prices</em>&hellip;<br>
+      and started listening to the <span class="highlight-purple">decision process itself</span>?
+    </p>
+  </div>
+
+  <!-- SCENE 2: THE INSIGHT -->
+  <div class="scene" data-scene="2">
+    <div class="eye-container fade-up">
+      <div class="eye-outer">
+        <div class="eye-iris"></div>
+      </div>
+    </div>
+    <h2 class="fade-up">The key insight:<br><span class="highlight">Decision Reliability</span></h2>
+    <p class="fade-up desc">
+      When humans make rapid binary choices, their decision process exhibits
+      measurable states of <span class="highlight">coherence</span> or <span class="highlight-pink">instability</span>.
+    </p>
+    <div class="icon-row fade-up">
+      <div class="icon-card">
+        <span class="emoji">&#9201;</span>
+        <span class="label">Reaction Time</span>
+      </div>
+      <div class="icon-card">
+        <span class="emoji">&#128257;</span>
+        <span class="label">Response Sequences</span>
+      </div>
+      <div class="icon-card">
+        <span class="emoji">&#128200;</span>
+        <span class="label">Accuracy Patterns</span>
+      </div>
+    </div>
+    <p class="fade-up desc" style="font-size:0.9rem">
+      These patterns are <span class="highlight-purple">detectable by machine learning</span> &mdash;
+      even when the decision-maker is unaware of them.
+    </p>
+  </div>
+
+  <!-- SCENE 3: THE EXPERIMENT -->
+  <div class="scene" data-scene="3">
+    <div class="crosshair fade-up">
+      <div class="circle"></div>
+      <div class="circle-inner"></div>
+    </div>
+    <h2 class="fade-up">A radical experimental design</h2>
+    <p class="fade-up desc">
+      The participant sees <span class="highlight-pink">hidden stimuli</span> &mdash; statements concealed behind opaque panels.
+      They respond <span class="highlight">True</span> or <span class="highlight">False</span> based purely on <span class="highlight-purple">intuition</span>.
+    </p>
+    <div class="stimulus-demo fade-up">
+      <div class="stimulus-card hidden-stim">
+        <div class="overlay"></div>
+        ??? HIDDEN ???
+      </div>
+      <span style="font-size:1.5rem;color:#00d4ff">&#10132;</span>
+      <div class="stimulus-card revealed">
+        "NVIDIA's price on Mar&nbsp;20 will be lower than on Mar&nbsp;18"
+      </div>
+    </div>
+    <p class="fade-up desc" style="font-size:0.9rem">
+      ~400 rapid trials per session. ~200 with <span class="highlight">known</span> outcomes (training data),
+      ~200 with <span class="highlight-pink">unknown</span> outcomes (future events).
+    </p>
+  </div>
+
+  <!-- SCENE 4: THE MODEL -->
+  <div class="scene" data-scene="4">
+    <h2 class="fade-up">How the model works</h2>
+    <p class="fade-up desc" style="margin-bottom:1rem">
+      A <span class="highlight">Gradient Boosting Classifier</span> learns to predict response correctness
+      from behavioral features &mdash; then applies that knowledge to unknown events.
+    </p>
+    <div class="flow fade-up">
+      <div class="flow-box">Known trials<br><small style="color:#00d4ff">(verifiable past)</small></div>
+      <span class="flow-arrow">&#10132;</span>
+      <div class="flow-box">Train model on<br><small style="color:#7b2fff">decision reliability</small></div>
+      <span class="flow-arrow">&#10132;</span>
+      <div class="flow-box">Apply to<br><small style="color:#ff2d95">unknown trials</small></div>
+      <span class="flow-arrow">&#10132;</span>
+      <div class="flow-box">Filter &amp; correct<br><small style="color:#00d4ff">raw responses</small></div>
+    </div>
+    <h3 class="fade-up" style="margin-top:1.2rem;margin-bottom:0.6rem;color:#c0c0e0;font-size:1rem">Pre-registered Features</h3>
+    <div class="icon-row fade-up">
+      <div class="icon-card">
+        <span class="emoji">&#128260;</span>
+        <span class="label">Response Lags<br><small style="color:#707090">L preceding trials</small></span>
+      </div>
+      <div class="icon-card">
+        <span class="emoji">&#9203;</span>
+        <span class="label">RT Statistics<br><small style="color:#707090">timing signals</small></span>
+      </div>
+      <div class="icon-card">
+        <span class="emoji">&#9989;</span>
+        <span class="label">Correctness<br><small style="color:#707090">accuracy history</small></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 5: 50 EVENTS -->
+  <div class="scene" data-scene="5">
+    <h2 class="fade-up"><span class="highlight">50</span> pre-registered financial events</h2>
+    <p class="fade-up desc">
+      Each event is a binary comparison between closing prices on two specific dates.
+      All outcomes will be determined from <span class="highlight">NYSE/NASDAQ</span> data.
+    </p>
+    <div class="stock-grid fade-up">
+      <div class="stock-chip">NVDA</div>
+      <div class="stock-chip">AAPL</div>
+      <div class="stock-chip">MSFT</div>
+      <div class="stock-chip">META</div>
+      <div class="stock-chip">GOOGL</div>
+      <div class="stock-chip">AMZN</div>
+      <div class="stock-chip">TSLA</div>
+      <div class="stock-chip">NFLX</div>
+    </div>
+    <div class="stat-row fade-up">
+      <div class="stat">
+        <div class="num">50</div>
+        <div class="lbl">Events</div>
+      </div>
+      <div class="stat">
+        <div class="num">20K</div>
+        <div class="lbl">Total trials</div>
+      </div>
+      <div class="stat">
+        <div class="num">8</div>
+        <div class="lbl">Stocks</div>
+      </div>
+      <div class="stat">
+        <div class="num">1</div>
+        <div class="lbl">Participant</div>
+      </div>
+    </div>
+    <p class="fade-up desc" style="font-size:0.85rem;color:#808098">
+      March &ndash; April 2026 &bull; Single-participant repeated-measures design
+    </p>
+  </div>
+
+  <!-- SCENE 6: STATISTICS -->
+  <div class="scene" data-scene="6">
+    <h2 class="fade-up">Rigorous statistical framework</h2>
+    <div class="verdict fade-up">
+      <p style="margin-bottom:0.8rem">
+        <strong style="color:#00d4ff">Primary test:</strong> one-sided binomial test &mdash;
+        does accuracy exceed <span class="highlight">50%</span>?
+      </p>
+      <p style="margin-bottom:0.8rem">
+        <strong style="color:#7b2fff">Critical threshold:</strong> <span class="highlight-purple">k &ge; 32/50</span> correct
+        (64.0%) at &alpha; = 0.05
+      </p>
+      <p style="margin-bottom:0.8rem">
+        <strong style="color:#ff2d95">Secondary:</strong> Brier score vs. non-informative baseline (0.25)
+      </p>
+      <p style="font-size:0.85rem;color:#808098">
+        Power: 62% at 65% accuracy &bull; 86% at 70% &bull; 97% at 75%
+      </p>
+    </div>
+    <p class="fade-up desc" style="font-size:0.9rem">
+      Pre-registered subgroup analysis on sessions where the model demonstrates
+      <span class="highlight">above-chance learning</span> (CV accuracy &gt; 60% <em>and</em> binomial p &lt; 0.05).
+    </p>
+  </div>
+
+  <!-- SCENE 7: FINALE -->
+  <div class="scene" data-scene="7">
+    <div class="brain-pulse fade-up">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="core">&#127919;</div>
+    </div>
+    <h2 class="fade-up">Can <span class="highlight">artificial intuition</span><br>forecast the future?</h2>
+    <p class="fade-up desc" style="margin-bottom:1.5rem">
+      A fully pre-registered, transparent experiment at the intersection of
+      <span class="highlight">machine learning</span>, <span class="highlight-purple">decision science</span>,
+      and <span class="highlight-pink">consciousness research</span>.
+    </p>
+    <p class="fade-up desc" style="font-size:1.1rem;color:#e0e0f0;font-weight:600">
+      Results: April&ndash;May 2026
+    </p>
+    <p class="authors fade-up" style="margin-top:1.5rem">
+      Boscariol &amp; Tressoldi &mdash; Padova University<br>
+      <span style="font-size:0.8rem;color:#606080">Science of Consciousness Research Group &bull; Studium Patavinum</span>
+    </p>
+  </div>
+
+</div>
+
+<!-- NAVIGATION -->
+<div class="nav-bar">
+  <button class="nav-btn" id="prevBtn" disabled>&larr; Prev</button>
+  <div class="nav-dots" id="navDots"></div>
+  <button class="nav-btn" id="nextBtn">Next &rarr;</button>
+  <button class="nav-btn" id="autoBtn" style="margin-left:0.5rem">&#9654; Auto</button>
+</div>
+
+<script>
+/* ===== PARTICLE SYSTEM ===== */
+const canvas = document.getElementById('particleCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+const PARTICLE_COUNT = 80;
+
+function resizeCanvas(){
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+class Particle{
+  constructor(){this.reset()}
+  reset(){
+    this.x = Math.random()*canvas.width;
+    this.y = Math.random()*canvas.height;
+    this.vx = (Math.random()-0.5)*0.4;
+    this.vy = (Math.random()-0.5)*0.4;
+    this.r = Math.random()*2+0.5;
+    this.alpha = Math.random()*0.3+0.05;
+    const colors = ['0,212,255','123,47,255','255,45,149'];
+    this.color = colors[Math.floor(Math.random()*colors.length)];
+  }
+  update(){
+    this.x += this.vx;
+    this.y += this.vy;
+    if(this.x<0||this.x>canvas.width) this.vx*=-1;
+    if(this.y<0||this.y>canvas.height) this.vy*=-1;
+  }
+  draw(){
+    ctx.beginPath();
+    ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(${this.color},${this.alpha})`;
+    ctx.fill();
+  }
+}
+
+for(let i=0;i<PARTICLE_COUNT;i++) particles.push(new Particle());
+
+function drawConnections(){
+  for(let i=0;i<particles.length;i++){
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x;
+      const dy=particles[i].y-particles[j].y;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<150){
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x,particles[i].y);
+        ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle=`rgba(0,212,255,${0.06*(1-dist/150)})`;
+        ctx.lineWidth=0.5;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+function animateParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p=>{p.update();p.draw()});
+  drawConnections();
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+/* ===== SCENE NAVIGATION ===== */
+const scenes = document.querySelectorAll('.scene');
+const totalScenes = scenes.length;
+let current = 0;
+let autoPlay = false;
+let autoTimer = null;
+const AUTO_INTERVAL = 7000;
+
+const dotsContainer = document.getElementById('navDots');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const autoBtn = document.getElementById('autoBtn');
+const progressBar = document.getElementById('autoProgress');
+
+// build dots
+for(let i=0;i<totalScenes;i++){
+  const d=document.createElement('button');
+  d.className='nav-dot'+(i===0?' active':'');
+  d.addEventListener('click',()=>goTo(i));
+  dotsContainer.appendChild(d);
+}
+
+function goTo(idx){
+  if(idx<0||idx>=totalScenes) return;
+  scenes[current].classList.remove('active');
+  dotsContainer.children[current].classList.remove('active');
+  current = idx;
+  scenes[current].classList.add('active');
+  dotsContainer.children[current].classList.add('active');
+  prevBtn.disabled = current===0;
+  nextBtn.disabled = current===totalScenes-1;
+  if(autoPlay) resetAutoTimer();
+}
+
+prevBtn.addEventListener('click',()=>goTo(current-1));
+nextBtn.addEventListener('click',()=>goTo(current+1));
+
+// keyboard
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ') goTo(current+1);
+  if(e.key==='ArrowLeft') goTo(current-1);
+});
+
+// swipe support
+let touchStartX=0;
+document.addEventListener('touchstart',e=>{touchStartX=e.touches[0].clientX});
+document.addEventListener('touchend',e=>{
+  const diff=e.changedTouches[0].clientX-touchStartX;
+  if(Math.abs(diff)>50){
+    if(diff<0) goTo(current+1); else goTo(current-1);
+  }
+});
+
+// autoplay
+let autoElapsed = 0;
+let autoRaf = null;
+let autoLast = 0;
+
+function autoTick(ts){
+  if(!autoLast) autoLast=ts;
+  autoElapsed += ts-autoLast;
+  autoLast=ts;
+  const pct = Math.min(autoElapsed/AUTO_INTERVAL*100,100);
+  progressBar.style.width = pct+'%';
+  if(autoElapsed>=AUTO_INTERVAL){
+    if(current<totalScenes-1){
+      goTo(current+1);
+    } else {
+      stopAuto();
+      return;
+    }
+  }
+  if(autoPlay) autoRaf=requestAnimationFrame(autoTick);
+}
+
+function resetAutoTimer(){
+  autoElapsed=0;autoLast=0;
+  progressBar.style.width='0%';
+}
+
+function startAuto(){
+  autoPlay=true;
+  autoBtn.textContent='⏸ Pause';
+  resetAutoTimer();
+  autoRaf=requestAnimationFrame(autoTick);
+}
+function stopAuto(){
+  autoPlay=false;
+  autoBtn.textContent='▶ Auto';
+  if(autoRaf) cancelAnimationFrame(autoRaf);
+  progressBar.style.width='0%';
+}
+
+autoBtn.addEventListener('click',()=>{
+  if(autoPlay) stopAuto(); else startAuto();
+});
+</script>
+
+</body>
+</html>
